@@ -118,7 +118,7 @@ body {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 20px !important;
+  padding: calc(20px * var(--ui, 1)) !important;
   box-sizing: border-box !important;
 }
 
@@ -263,207 +263,27 @@ body {
   }
 }
 
-/* Responsive design */
-
-/* Large screens (desktops) */
-@media (min-width: 1200px) {
-  .container {
-    padding: 30px;
-  }
-
-  .layout-container {
-    padding: 50px;
-    max-width: 1000px;
-  }
-
-  .connection-status {
-    bottom: 20px;
-    left: 20px;
-    padding: 10px 18px;
-    font-size: 1rem;
-  }
+/* Responsive design
+ *
+ * app.js sets --ui (0.5 to 1) from the window size, so the buttons, chips and spacing
+ * shrink with the window the same way the keymap does, rather than in fixed steps.
+ */
+.container {
+  padding: calc(30px * var(--ui, 1));
 }
 
-/* Medium screens (tablets landscape) */
-@media (max-width: 1199px) and (min-width: 992px) {
-  .container {
-    padding: 25px;
-  }
-
-  .layout-container {
-    padding: 35px;
-    max-width: 900px;
-  }
+.layout-container {
+  max-width: 1000px;
+  padding: calc(50px * var(--ui, 1));
+  border-radius: calc(16px * var(--ui, 1));
 }
 
-/* Small-medium screens (tablets portrait) */
-@media (max-width: 991px) and (min-width: 769px) {
-  .container {
-    padding: 20px;
-  }
-
-  .layout-container {
-    padding: 30px;
-    max-width: 700px;
-  }
-
-  .connection-status {
-    font-size: 0.9rem;
-    padding: 8px 14px;
-  }
-}
-
-/* Small screens (mobile landscape, small tablets) */
-@media (max-width: 768px) {
-  .container {
-    padding: 15px;
-  }
-
-  .layout-container {
-    padding: 20px;
-    margin: 0;
-    border-radius: 12px;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
-  }
-
-  .connection-status {
-    font-size: 0.85rem;
-    padding: 6px 12px;
-    bottom: 12px;
-    left: 12px;
-    border-radius: 16px;
-  }
-
-  .fullscreen-button {
-    width: 40px;
-    height: 40px;
-    top: 12px;
-    right: 12px;
-  }
-
-  .fullscreen-icon {
-    width: 18px;
-    height: 18px;
-  }
-
-  .loading-spinner {
-    width: 35px;
-    height: 35px;
-    border-width: 3px;
-  }
-}
-
-/* Extra small screens (mobile portrait) */
-@media (max-width: 480px) {
-  .container {
-    padding: 10px;
-  }
-
-  .layout-container {
-    padding: 15px;
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-  }
-
-  .connection-status {
-    font-size: 0.8rem;
-    padding: 5px 10px;
-    bottom: 10px;
-    left: 10px;
-    border-radius: 14px;
-    gap: 6px;
-  }
-
-  .fullscreen-button {
-    width: 36px;
-    height: 36px;
-    top: 10px;
-    right: 10px;
-  }
-
-  .fullscreen-icon {
-    width: 16px;
-    height: 16px;
-  }
-
-  .status-indicator {
-    width: 8px;
-    height: 8px;
-  }
-
-  .loading-spinner {
-    width: 30px;
-    height: 30px;
-    border-width: 3px;
-    margin-bottom: 12px;
-  }
-
-  .loading-overlay p {
-    font-size: 0.9rem;
-  }
-}
-
-/* Very small screens (small mobile devices) */
-@media (max-width: 360px) {
-  .container {
-    padding: 8px;
-  }
-
-  .layout-container {
-    padding: 12px;
-    border-radius: 8px;
-  }
-
-  .connection-status {
-    font-size: 0.75rem;
-    padding: 4px 8px;
-    bottom: 2px;
-    left: 8px;
-    border-radius: 12px;
-    gap: 4px;
-  }
-
-  .status-indicator {
-    width: 6px;
-    height: 6px;
-  }
-
-  .fullscreen-button {
-    width: 32px;
-    height: 32px;
-    top: 8px;
-    right: 8px;
-  }
-
-  .fullscreen-icon {
-    width: 14px;
-    height: 14px;
-  }
-}
-
-/* Landscape orientation adjustments */
-@media (max-height: 500px) and (orientation: landscape) {
-  .container {
-    padding: 10px;
-    min-height: 100vh;
-  }
-
-  .main-content {
-    align-items: flex-start;
-    padding-top: 20px;
-  }
-
-  .layout-container {
-    padding: 15px;
-    margin: 0;
-  }
-
-  .connection-status {
-    bottom: 2px;
-    left: 8px;
-    font-size: 0.75rem;
-    padding: 4px 8px;
-  }
+/* Everything drawn over the keymap scales as one, offsets included */
+.top-bar,
+.connection-status,
+.fullscreen-button,
+.keymap-error {
+  zoom: var(--ui, 1);
 }
 
 /* High DPI displays */
@@ -644,13 +464,13 @@ body {
 .keymap {
   display: block;
   width: 100%;
-  max-height: calc(100dvh - 120px);
-  margin-top: 28px; /* room for the layer pill */
+  max-height: calc(100dvh - 120px * var(--ui, 1));
+  margin-top: calc(28px * var(--ui, 1)); /* room for the layer pill */
 }
 
 .fullscreen-mode .keymap,
 :fullscreen .keymap {
-  max-height: calc(100vh - 100px);
+  max-height: calc(100vh - 100px * var(--ui, 1));
 }
 
 .keymap-error {
@@ -774,14 +594,9 @@ body {
   fill: var(--accent-ink);
 }
 
-@media (max-width: 768px) {
-  .layout-container {
-    padding: 56px 12px 56px !important;
-  }
-}
-
-@media (max-width: 560px) {
+/* Very narrow: the layer pill and status chips wrap onto two lines */
+@media (max-width: 440px) {
   .keymap {
-    margin-top: 64px; /* layer pill and status chips wrap onto two lines */
+    margin-top: calc(64px * var(--ui, 1));
   }
 }

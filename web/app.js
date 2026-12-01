@@ -6,6 +6,19 @@
 const imageFolder = "/assets/";
 const KEYMAP_POLL_MS = 3000; // pick up keymap edits without a reload
 
+// Scale the buttons and labels with the window, as the keymap scales: --ui is 1 at full size
+// (a 1000px-wide panel with room for the keymap's height), down to UI_MIN in a small window.
+const UI_FULL = {w: 1000, h: 600}, UI_MIN = 0.5;
+function scaleUi() {
+  const panel = document.getElementById("layoutContainer");
+  const w = panel ? panel.getBoundingClientRect().width : window.innerWidth;
+  const s = Math.min(w / UI_FULL.w, window.innerHeight / UI_FULL.h);
+  document.documentElement.style.setProperty("--ui", Math.max(UI_MIN, Math.min(1, s)).toFixed(3));
+}
+scaleUi();
+window.addEventListener("resize", scaleUi);
+if (window.ResizeObserver) new ResizeObserver(scaleUi).observe(document.getElementById("layoutContainer"));
+
 class KeyboardLayoutClient {
   constructor() {
     this.websocket = null;
