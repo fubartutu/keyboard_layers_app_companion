@@ -7,17 +7,8 @@ Display the selected keyboard layer layout on screen to assist you in memorizing
 
 ![Remote](./assets/remote-client.png)
 
-
-## Features
-
-- **USB and Bluetooth support** — Works with QMK/Vial keyboards via USB, and ZMK keyboards via USB or Bluetooth
-- **Local desktop display** — Show layers directly on your main screen using a native GUI
-- **Remote web display** — View layers on any device with a web browser (tablet, phone, etc.)
-- **Remote desktop client** — Auto-discovers the server on your local network via Zeroconf
-- **Customizable layouts** — Use the included Miryoku examples or create your own layer images
-- **Cross-platform** — Runs on Windows, macOS, and Linux
-
-## Live keymap view (this fork)
+## This Fork - Live keymap view
+I've vibecoded (Claude Cowork) changes to the original to give live updates regarding keypresses and layers, to help with learning/testing a new layout. Currently it's also detecting the keyboard live - switching on the fly between my Charybdis wireless (nicenano) and ZSA Voyager keyboards while both are connected.
 
 With a `[KEYMAP]` path in `config.ini`, the app draws that ZMK keymap and lights up
 keys as you press them, instead of showing a static image for each layer:
@@ -98,6 +89,14 @@ uv run main.py          # or: uv run main.py --web
 ```
 
 `ref` needs `git` on PATH. The local view opens in the default browser.
+
+## Features of upstream project
+- **USB and Bluetooth support** — Works with QMK/Vial keyboards via USB, and ZMK keyboards via USB or Bluetooth
+- **Local desktop display** — Show layers directly on your main screen using a native GUI
+- **Remote web display** — View layers on any device with a web browser (tablet, phone, etc.)
+- **Remote desktop client** — Auto-discovers the server on your local network via Zeroconf
+- **Customizable layouts** — Use the included Miryoku examples or create your own layer images
+- **Cross-platform** — Runs on Windows, macOS, and Linux
 
 ## Overview
 
