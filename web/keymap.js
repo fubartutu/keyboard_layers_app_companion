@@ -153,7 +153,8 @@ class KeymapView {
     const ht = this.km.holdTaps[beh];
     if (ht) {
       const part = (kind, arg) => kind === "kp" ? {out: parseKey(arg)}
-        : ["mo","to","tog","sl"].includes(kind) ? {layer: this.layerOf(arg), kind} : {label: kind + " " + arg};
+        : ["mo","to","tog","sl"].includes(kind) ? {layer: this.layerOf(arg), kind}
+        : PLAIN[kind] ? {label: PLAIN[kind]} : {label: kind + " " + arg};
       return {hold: part(ht.hold, p[0]), tap: part(ht.tap, p[1])};
     }
     switch (beh) {
@@ -174,6 +175,7 @@ class KeymapView {
       case "kt": return {tap: {label: "⇄" + outLabel(parseKey(p[0]))}}; // key toggle
       case "lbl": return {tap: {label: p.join(" ")}}; // plain label (Oryx custom labels, combos)
       default:
+        if (this.km.names?.[beh]) return {tap: {label: this.km.names[beh]}}; // its display-name
         if (PLAIN[beh]) return {tap: {label: PLAIN[beh]}};
         if (this.km.macros.includes(beh)) return {tap: {label: tidyName(beh)}};
         return {tap: {label: tidyName(beh) + (p.length ? " " + p.join(" ") : "")}};
@@ -202,6 +204,20 @@ class KeymapView {
     this.combos = data.combos.map(c => ({c, layers: c.layers.length ? c.layers : [0],
       label: this.partLabel(this.analyze(c.binding).tap)}));
     this.mouseLayer = (data.autoMouse && data.autoMouse.layer) ?? data.defines.MOUSE ?? -1;
+    // The mouse layer and the layers its keys reach (ball lock, scroll, snipe): the ball is
+    // drawn moving on these, not on unrelated layers numbered above them
+    this.mouseLayers = new Set();
+    const todo = this.mouseLayer >= 0 ? [this.mouseLayer] : [];
+    while (todo.length) {
+      const l = todo.pop();
+      if (this.mouseLayers.has(l) || !this.info[l]) continue;
+      this.mouseLayers.add(l);
+      for (const a of this.info[l]) for (const part of [a.hold, a.tap])
+        if (part && part.layer !== undefined && ["mo", "tog"].includes(part.kind)) todo.push(part.layer);
+    }
+    // Mode layers: all &trans (e.g. a Linux-mode marker that changes what another layer key
+    // does). They never become the shown layer; while on, their name is added to the pill.
+    this.modeLayers = data.layers.map((l, i) => i > 0 && l.bindings.every(b => b[0] === "trans"));
     this.draw();
     this.render();
   }
@@ -209,7 +225,7 @@ class KeymapView {
   // ------------------------------------------------------------ state from the keyboard
   topLayer(mask) {
     const n = this.km ? this.km.layers.length : 32;
-    for (let l = n - 1; l > 0; l--) if (mask & (1 << l)) return l;
+    for (let l = n - 1; l > 0; l--) if (mask & (1 << l) && !this.modeLayers?.[l]) return l;
     return 0;
   }
   get baseLayer() { return this.topLayer(this.defaultMask); }
@@ -292,7 +308,9 @@ class KeymapView {
     const L = this.layer, now = performance.now();
     const color = layerColor(L);
     this.svg.style.setProperty("--layer-c", color);
-    this.onLayer && this.onLayer(this.km.layers[L].name, color);
+    const modes = this.km.layers.filter((l, i) => this.modeLayers[i] && (this.mask & (1 << i)))
+      .map(l => l.name);
+    this.onLayer && this.onLayer([this.km.layers[L].name, ...modes].join(" · "), color);
 
     // classify pressed keys: layer key holding the current layer, held modifier, or plain press
     const on = new Set(), held = new Set(), lkey = new Set();
@@ -329,7 +347,7 @@ class KeymapView {
     }
     // auto-mouse: the firmware switches to the mouse layer while the ball moves
     if (!this.ball) return;
-    const mouseish = this.mouseLayer >= 0 && L >= this.mouseLayer;
+    const mouseish = this.mouseLayers.has(L);
     this.ball.classList.toggle("move", mouseish);
     this.ball.querySelector("text").textContent = mouseish ? this.km.layers[L].name : "trackball";
   }

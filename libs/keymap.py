@@ -67,6 +67,13 @@ def parse_keymap(path):
                 hold_taps[m.group(1)] = {"hold": b.group(1), "tap": b.group(2)}
     macros = [m.group(1) for m in re.finditer(r"(\w+)\s*:\s*[\w-]+\s*\{", src)
               if '"zmk,behavior-macro' in _block(src, m.end() - 1)]
+    # display-name on a behaviour (ZMK Studio's label) is drawn instead of its node name
+    names = {}
+    for m in re.finditer(r"(\w+)\s*:\s*[\w-]+\s*\{", src):
+        body = _block(src, m.end() - 1)
+        dn = re.search(r'display-name\s*=\s*"([^"]*)"', body)
+        if dn and '"zmk,behavior-' in body:
+            names[m.group(1)] = dn.group(1)
     # tap-dance behaviours: name -> [binding for 1 tap, 2 taps, ...]
     tap_dances = {}
     for m in re.finditer(r"(\w+)\s*:\s*[\w-]+\s*\{", src):
@@ -120,6 +127,7 @@ def parse_keymap(path):
         "defines": defines,
         "holdTaps": hold_taps,
         "macros": macros,
+        "names": names,
         "tapDances": tap_dances,
         "morphs": morphs,
         "layers": layers,
