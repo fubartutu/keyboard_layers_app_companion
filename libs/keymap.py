@@ -2,6 +2,7 @@
 
 Ported unchanged from zmk-charybdis/tools/visualizer/server.py.
 """
+import logging
 import os
 import re
 
@@ -132,10 +133,28 @@ def parse_keymap(path):
 CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cache", "keyboard-companion", "keymaps")
 
 
+_TOPLEVEL = {}  # keymap folder -> repo root (doesn't change while the app runs)
+_LAST_GOOD = {}  # (path, ref) -> last result, shown if git fails to start
+GIT_START_FAILED = 0xC0000000  # Windows NTSTATUS exit codes: git crashed before it ran
+
+
 def _git(repo, *args):
     import subprocess
+    import time
 
-    return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True).stdout
+    kw = {"creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}
+    for attempt in range(3):
+        r = subprocess.run(["git", "-C", repo, *args], capture_output=True, stdin=subprocess.DEVNULL, **kw)
+        if r.returncode == 0:
+            return r.stdout
+        # On Windows git.exe sometimes fails to start (0xC0000142, DLL init failed) when it's
+        # spawned often from an app with no console. That's not a git error: try again.
+        if r.returncode < GIT_START_FAILED:
+            break
+        time.sleep(0.2 * (attempt + 1))
+    err = r.stderr.decode(errors="replace").strip()
+    code = f"0x{r.returncode:08X}" if r.returncode >= GIT_START_FAILED else r.returncode
+    raise RuntimeError(f"git {' '.join(args)} failed ({code}){': ' + err if err else ''}")
 
 
 def keymap_at_ref(path, ref):
@@ -149,9 +168,18 @@ def keymap_at_ref(path, ref):
     import tarfile
 
     folder = os.path.dirname(os.path.abspath(path))
-    repo = _git(folder, "rev-parse", "--show-toplevel").decode().strip()
+    try:
+        if folder not in _TOPLEVEL:
+            _TOPLEVEL[folder] = _git(folder, "rev-parse", "--show-toplevel").decode().strip()
+        repo = _TOPLEVEL[folder]
+        sha = _git(repo, "rev-parse", "--verify", ref + "^{commit}").decode().strip()
+    except RuntimeError as e:
+        # Keep showing the last keymap rather than an error if git hiccups
+        if (path, ref) in _LAST_GOOD:
+            logging.warning(f"{e}; showing the last keymap read from {ref}")
+            return _LAST_GOOD[(path, ref)]
+        raise
     rel = os.path.relpath(os.path.abspath(path), repo)
-    sha = _git(repo, "rev-parse", "--verify", ref + "^{commit}").decode().strip()
     dest = os.path.join(CACHE_DIR, sha)
     if not os.path.isdir(dest):
         data = _git(repo, "archive", "--format=tar", sha, "--", os.path.dirname(rel))
@@ -159,4 +187,6 @@ def keymap_at_ref(path, ref):
         with tarfile.open(fileobj=io.BytesIO(data)) as tar:
             tar.extractall(tmp, filter="data")
         os.replace(tmp, dest)
-    return os.path.join(dest, rel), f"{ref} ({sha[:7]}):{rel}"
+    result = os.path.join(dest, rel), f"{ref} ({sha[:7]}):{rel}"
+    _LAST_GOOD[(path, ref)] = result
+    return result
